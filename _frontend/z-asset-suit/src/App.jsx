@@ -42,6 +42,7 @@ function ProtectedShell() {
         <AppLayout
             menuItems={menuItems}
             appTitle="asset 服务台"
+            appShort="z-asset"
             appVersion={appVersion}
             appUser={user}
             appIcon={{ icon: <img src="/icon.png" alt="asset 服务台" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: 8 }}/>, color: '#64748b', label: 'asset 服务台' }}
