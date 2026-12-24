@@ -56,11 +56,13 @@ public class AssetController {
     public Result<List<ZAssetDO>> list(
             @BizParam(name = "资产大类", type = BizField.FieldType.ENUM, dictCode = "asset_category", required = false, position = BizParam.Position.QUERY) @RequestParam(required = false) String category,
             @BizParam(name = "生命周期状态", type = BizField.FieldType.ENUM, dictCode = "asset_lifecycle", required = false, position = BizParam.Position.QUERY) @RequestParam(required = false) String status,
-            @BizParam(name = "责任人", type = BizField.FieldType.STRING, required = false, position = BizParam.Position.QUERY) @RequestParam(required = false) String owner) {
+            @BizParam(name = "责任人", type = BizField.FieldType.STRING, required = false, position = BizParam.Position.QUERY) @RequestParam(required = false) String owner,
+            @BizParam(name = "责任人员工ID", type = BizField.FieldType.STRING, required = false, position = BizParam.Position.QUERY) @RequestParam(required = false) String staffId) {
         LambdaQueryWrapper<ZAssetDO> qw = new LambdaQueryWrapper<>();
         if (category != null) qw.eq(ZAssetDO::getAssetCategory, category);
         if (status != null) qw.eq(ZAssetDO::getStatus, status);
         if (owner != null) qw.eq(ZAssetDO::getOwner, owner);
+        if (staffId != null && !staffId.isEmpty()) qw.eq(ZAssetDO::getStaffId, staffId);
         qw.orderByDesc(ZAssetDO::getGmtModified);
         return Result.success(assetMapper.selectList(qw));
     }
@@ -116,8 +118,8 @@ public class AssetController {
             @BizParam(name = "流转请求", type = BizField.FieldType.JSON, position = BizParam.Position.BODY) @RequestBody AssetTransitionRequest request) {
         try {
             AssetLifecycle target = AssetLifecycle.valueOf(request.getTargetStatus());
-            return Result.success(assetService.transition(request.getAssetCode(), target,
-                    request.getOwner(), request.getRemark()));
+            return Result.success(assetService.transitionWithOwnerRef(request.getAssetCode(), target,
+                    request.getOwner(), request.getStaffId(), request.getOrgCode(), request.getRemark()));
         } catch (IllegalStateException | IllegalArgumentException e) {
             return Result.<ZAssetDO>fail(e.getMessage()).code(400);
         }

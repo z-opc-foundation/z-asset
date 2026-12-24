@@ -55,6 +55,34 @@ class AssetServiceTest {
     }
 
     @Test
+    @DisplayName("资产到人：流转可带 staffId / orgCode 引用（011 ⑫）")
+    void transitionWithOwnerRefSetsStaffAndOrg() {
+        when(mapper.selectOne(any())).thenReturn(asset("A-4", AssetLifecycle.IN_STOCK.name()));
+
+        service.transitionWithOwnerRef("A-4", AssetLifecycle.ALLOCATED, "张三", " 1001 ", " D1 ", "领用");
+
+        ArgumentCaptor<ZAssetDO> captor = ArgumentCaptor.forClass(ZAssetDO.class);
+        verify(mapper).updateById(captor.capture());
+        assertEquals("张三", captor.getValue().getOwner());
+        assertEquals("1001", captor.getValue().getStaffId(), "staffId 应去掉首尾空白");
+        assertEquals("D1", captor.getValue().getOrgCode());
+    }
+
+    @Test
+    @DisplayName("资产到人：staffId / orgCode 为空时不覆盖既有值")
+    void transitionWithOwnerRefNullDoesNotOverwrite() {
+        ZAssetDO existing = asset("A-5", AssetLifecycle.IN_STOCK.name());
+        existing.setStaffId("9001");
+        existing.setOrgCode("D9");
+        when(mapper.selectOne(any())).thenReturn(existing);
+
+        service.transitionWithOwnerRef("A-5", AssetLifecycle.ALLOCATED, "李四", null, "", null);
+
+        assertEquals("9001", existing.getStaffId());
+        assertEquals("D9", existing.getOrgCode());
+    }
+
+    @Test
     @DisplayName("非法流转：拒绝且一库不写")
     void illegalTransitionIsRejected() {
         when(mapper.selectOne(any())).thenReturn(asset("A-2", AssetLifecycle.IN_STOCK.name()));

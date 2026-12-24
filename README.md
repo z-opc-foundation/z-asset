@@ -20,7 +20,7 @@
 | 模块 | 坐标 | 职责 |
 |------|------|------|
 | `z-asset-api` | `io.github.yuku123:z-asset-api` | **契约定义**：`AssetCategory`（2 个枚举值：实物 / 权益）、`AssetLifecycle`（7 个枚举值）、`AssetTransitionRequest`（流转请求）。 |
-| `z-asset-core` | `io.github.yuku123:z-asset-core` | **领域层**：`ZAssetDO`（`@TableName("z_asset")`，18 个字段）+ `ZAssetMapper`、`AssetLifecycleService`（状态机与合法流转表）、`AssetService`（流转校验、到期扫描、分类统计）。实体与服务方法带 `@BizModel` / `@BizField` / `@BizMethod` / `@BizCause`（注解来自 `z-meta-api`，纯契约 jar）。 |
+| `z-asset-core` | `io.github.yuku123:z-asset-core` | **领域层**：`ZAssetDO`（`@TableName("z_asset")`，20 个字段）+ `ZAssetMapper`、`AssetLifecycleService`（状态机与合法流转表）、`AssetService`（流转校验、到期扫描、分类统计）。实体与服务方法带 `@BizModel` / `@BizField` / `@BizMethod` / `@BizCause`（注解来自 `z-meta-api`，纯契约 jar）。 |
 | `z-asset-web` | `io.github.yuku123:z-asset-web` | **Web 层**：`AssetController`（`/api/asset/**`）+ `AssetAutoConfiguration`（模块级数据源、`SqlSessionFactory`、`@MapperScan`），通过 `AutoConfiguration.imports` 自动装配。 |
 
 根 POM：`packaging=pom`，`<version>1.0.1</version>`，parent `io.github.yuku123:z-boot-parent:1.2.6`（`<relativePath/>` 留空，parent 在 repo1 不在磁盘），3 个 `<module>` 全是库件。
@@ -43,7 +43,7 @@
 合法流转由 `AssetLifecycleService` 单独守一张流转表，非法跳转直接拒绝、不落库 ——
 「已报废的机器又被人领走了」这种事一旦进了账，盘点时才发现就晚了。`RETIRED` 是终态。
 
-流转到 `ALLOCATED` / `IN_USE` 必须带责任人，否则拒绝。
+流转到 `ALLOCATED` / `IN_USE` 必须带责任人，否则拒绝；同时可带 `staffId`（z-team `z_team_staff.staff_id`）与 `orgCode` 挂人员/组织引用（011 ⑫ 资产到人，非空才覆盖）。
 
 ### 模型口径写在代码里
 
@@ -74,7 +74,7 @@ public class ZAssetDO {
 | 方法 | 路径 | 作用 |
 |---|---|---|
 | POST | `/api/asset/transition` | 流转资产生命周期状态（非法流转直接拒绝，不落库） |
-| GET | `/api/asset/list` | 查资产清单，可按 `category` / `status` / `owner` 过滤，按 `gmtModified` 倒序 |
+| GET | `/api/asset/list` | 查资产清单，可按 `category` / `status` / `owner` / `staffId` 过滤，按 `gmtModified` 倒序 |
 | GET | `/api/asset/detail/{assetCode}` | 查单个资产 |
 | GET | `/api/asset/expiring?days=30` | 即将到期：权益资产看到期日，实物资产看保修到期 |
 | GET | `/api/asset/summary` | 按大类统计资产数量 |
@@ -127,7 +127,7 @@ mvn test                        # core 模块：状态机 / 流转校验 / READM
 
 ### 建表
 
-**仓内没有 `z_asset` 的建表 SQL** —— 表结构由 `@TableName("z_asset")` 与 `ZAssetDO` 的 18 个字段声明（`id` 自增 + `asset_code` / `asset_name` / `asset_category` / `asset_type` / `serial_no` / `vendor` / `owner` / `status` / `location` / `cost` / `purchase_date` / `expire_at` / `warranty_expire_at` / `description` / `tenant_code` / `gmt_create` / `gmt_modified`），DDL 由部署侧提供。
+**仓内没有 `z_asset` 的建表 SQL** —— 表结构由 `@TableName("z_asset")` 与 `ZAssetDO` 的 20 个字段声明（`id` 自增 + `asset_code` / `asset_name` / `asset_category` / `asset_type` / `serial_no` / `vendor` / `owner` / `staff_id` / `org_code` / `status` / `location` / `cost` / `purchase_date` / `expire_at` / `warranty_expire_at` / `description` / `tenant_code` / `gmt_create` / `gmt_modified`），DDL 由部署侧提供。
 
 ### 管理台壳（本地开发）
 

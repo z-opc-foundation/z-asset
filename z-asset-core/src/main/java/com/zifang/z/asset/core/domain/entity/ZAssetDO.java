@@ -59,6 +59,14 @@ public class ZAssetDO {
     @BizField(name = "责任人", type = BizField.FieldType.STRING)
     private String owner;
 
+    /** 责任人员工 ID（z-team 人员主数据 staff_id，可空引用）。 */
+    @BizField(name = "责任人员工ID", type = BizField.FieldType.STRING, refModel = "z_team_staff", refModule = "z-team")
+    private String staffId;
+
+    /** 责任人所属组织/部门编码（可空引用）。 */
+    @BizField(name = "责任人组织编码", type = BizField.FieldType.STRING)
+    private String orgCode;
+
     /** 生命周期状态。 */
     @BizField(name = "生命周期状态", type = BizField.FieldType.ENUM, dictCode = "asset_lifecycle")
     private String status;
@@ -161,6 +169,22 @@ public class ZAssetDO {
 
     public void setOwner(String owner) {
         this.owner = owner;
+    }
+
+    public String getStaffId() {
+        return staffId;
+    }
+
+    public void setStaffId(String staffId) {
+        this.staffId = staffId;
+    }
+
+    public String getOrgCode() {
+        return orgCode;
+    }
+
+    public void setOrgCode(String orgCode) {
+        this.orgCode = orgCode;
     }
 
     public String getStatus() {

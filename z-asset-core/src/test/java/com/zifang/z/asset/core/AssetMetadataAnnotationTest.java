@@ -45,7 +45,7 @@ class AssetMetadataAnnotationTest {
             assertTrue(!bizField.name().isEmpty(), "字段 " + field.getName() + " 的业务名不能为空");
             annotated++;
         }
-        assertEquals(18, annotated, "字段数变了要同步 README 的主张");
+        assertEquals(20, annotated, "字段数变了要同步 README 的主张");
     }
 
     @Test

@@ -54,6 +54,33 @@ public class AssetService {
             @BizParam(name = "目标状态", type = BizField.FieldType.ENUM, dictCode = "asset_lifecycle") AssetLifecycle targetStatus,
             @BizParam(name = "责任人", type = BizField.FieldType.STRING, required = false) String owner,
             @BizParam(name = "备注", type = BizField.FieldType.TEXT, required = false) String remark) {
+        return transitionInternal(assetCode, targetStatus, owner, null, null, remark);
+    }
+
+    /**
+     * 流转一件资产到目标状态，并挂人员/组织引用（011 ⑫ 资产到人）。
+     *
+     * <p>在 {@link #transition} 基础上，领用/启用（ALLOCATED / IN_USE）时可带
+     * {@code staffId}（z-team 人员主数据 staff_id）与 {@code orgCode}（组织编码），
+     * 非空才覆盖；owner 仍必填以兼容既有口径。</p>
+     */
+    @Transactional
+    @BizMethod(name = "流转资产生命周期（带人员/组织引用）", module = "asset",
+            description = "推进资产状态机并挂 staffId/orgCode 人员组织引用；非法流转直接拒绝且不落库",
+            operation = BizMethod.Operation.ACTION)
+    @BizCause(effect = "资产责任发生转移", because = "资产被流转到新状态", condition = "流转合法且已指定责任人")
+    public ZAssetDO transitionWithOwnerRef(
+            @BizParam(name = "资产编码", type = BizField.FieldType.STRING, description = "全局唯一资产编码") String assetCode,
+            @BizParam(name = "目标状态", type = BizField.FieldType.ENUM, dictCode = "asset_lifecycle") AssetLifecycle targetStatus,
+            @BizParam(name = "责任人", type = BizField.FieldType.STRING, required = false) String owner,
+            @BizParam(name = "责任人员工ID", type = BizField.FieldType.STRING, required = false) String staffId,
+            @BizParam(name = "责任人组织编码", type = BizField.FieldType.STRING, required = false) String orgCode,
+            @BizParam(name = "备注", type = BizField.FieldType.TEXT, required = false) String remark) {
+        return transitionInternal(assetCode, targetStatus, owner, staffId, orgCode, remark);
+    }
+
+    private ZAssetDO transitionInternal(String assetCode, AssetLifecycle targetStatus,
+                                        String owner, String staffId, String orgCode, String remark) {
         ZAssetDO asset = findByCode(assetCode);
         if (asset == null) throw new IllegalArgumentException("资产不存在：" + assetCode);
 
@@ -66,6 +93,12 @@ public class AssetService {
                 throw new IllegalStateException("流转到 " + targetStatus + " 必须指定责任人");
             }
             asset.setOwner(owner);
+            if (staffId != null && !staffId.isEmpty()) {
+                asset.setStaffId(staffId.trim());
+            }
+            if (orgCode != null && !orgCode.isEmpty()) {
+                asset.setOrgCode(orgCode.trim());
+            }
         }
 
         asset.setStatus(targetStatus.name());
