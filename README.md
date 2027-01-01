@@ -92,7 +92,7 @@ mvn clean install -DskipTests   # 全 reactor：聚合根 + 3 个模块
 mvn test                        # core 模块：状态机 / 流转校验 / README 主张自守卫
 ```
 
-构建需要能从 repo1 解析到 `io.github.yuku123:z-boot-parent:1.2.4`（parent 不在磁盘上）。
+构建需要能从 repo1 解析到 `io.github.yuku123:z-boot-parent:1.2.6`（parent 不在磁盘上）。
 
 ### 作为库被引用
 
