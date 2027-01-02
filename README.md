@@ -25,7 +25,9 @@
 
 根 POM：`packaging=pom`，`<version>1.0.1</version>`，parent `io.github.yuku123:z-boot-parent:1.2.6`（`<relativePath/>` 留空，parent 在 repo1 不在磁盘），3 个 `<module>` 全是库件。
 
-仓内另有 `_frontend/z-asset-suit/`：React 19 + antd 6 + Vite 6 的独立管理台壳（`"private": true`，不发布 npm），与三个 Maven 模块互不耦合。
+仓内另有 `_frontend/` 两个前端包（React 19 + antd 6 + Vite 6，与三个 Maven 模块互不耦合）：
+`z-asset-component`（`@yuku123/z-asset-component`，业务页面：资产总览 / 资产清单 / 到期提醒）与
+`z-asset-suit`（`"private": true` 独立运行壳，只做组装：登录、AppLayout、菜单与路由挂载）。
 
 ---
 
@@ -129,15 +131,21 @@ mvn test                        # core 模块：状态机 / 流转校验 / READM
 
 **仓内没有 `z_asset` 的建表 SQL** —— 表结构由 `@TableName("z_asset")` 与 `ZAssetDO` 的 20 个字段声明（`id` 自增 + `asset_code` / `asset_name` / `asset_category` / `asset_type` / `serial_no` / `vendor` / `owner` / `staff_id` / `org_code` / `status` / `location` / `cost` / `purchase_date` / `expire_at` / `warranty_expire_at` / `description` / `tenant_code` / `gmt_create` / `gmt_modified`），DDL 由部署侧提供。
 
-### 管理台壳（本地开发）
+### 前端（本地开发）
 
 ```bash
-cd _frontend/z-asset-suit
+# 业务页面组件包：资产总览 / 资产清单 / 到期提醒（产物 dist/index.js、dist/pages.js、dist/menu.js）
+cd _frontend/z-asset-component
+npm install && npm run build
+
+# 独立运行壳：只负责组装（登录、AppLayout、菜单、路由挂载），依赖上面的组件包
+cd ../z-asset-suit
 npm install
+npm run build   # 先构建组件包再 vite build
 npm run dev     # vite，端口由 vite.config.js 固定为 3025
 ```
 
-`vite.config.js` 把 `/api` 代理到 `http://localhost:8888`（本地后端地址）。登录页当前是 mock 模式，账号 `admin` / 密码 `123456`（写在 `src/LoginPage.jsx` 的 `MOCK_AUTH` 常量里，CTC/SSO 接入前一直如此）；登录成功后把 `mock-admin` 写进 `localStorage.token`。
+`vite.config.js` 把 `/api` 代理到 `http://localhost:8888`（本地后端地址）。登录页当前是 mock 模式：账号密码由构建期环境变量 `VITE_MOCK_USER` / `VITE_MOCK_PASSWORD` 注入（未注入时登录页提示未配置），登录成功后把 token 写进 `localStorage.token`；CTC/SSO 接入后换共享 `LoginPage`。业务页面调用的 `/api/asset/**` 接口与状态机口径见 `_frontend/z-asset-component/src/DOC.md`。
 
 ---
 
