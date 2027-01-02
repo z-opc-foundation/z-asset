@@ -59,10 +59,12 @@ public class AssetController {
             @BizParam(name = "责任人", type = BizField.FieldType.STRING, required = false, position = BizParam.Position.QUERY) @RequestParam(required = false) String owner,
             @BizParam(name = "责任人员工ID", type = BizField.FieldType.STRING, required = false, position = BizParam.Position.QUERY) @RequestParam(required = false) String staffId) {
         LambdaQueryWrapper<ZAssetDO> qw = new LambdaQueryWrapper<>();
-        if (category != null) qw.eq(ZAssetDO::getAssetCategory, category);
-        if (status != null) qw.eq(ZAssetDO::getStatus, status);
-        if (owner != null) qw.eq(ZAssetDO::getOwner, owner);
-        if (staffId != null && !staffId.isEmpty()) qw.eq(ZAssetDO::getStaffId, staffId);
+        // 筛选表单没填的项会以空串发过来（?category=&status=...）；空串不是「某个空值大类」，
+        // 之前直接 eq '' 让列表永远查不出东西，空白一律当未传处理。
+        if (hasText(category)) qw.eq(ZAssetDO::getAssetCategory, category.trim());
+        if (hasText(status)) qw.eq(ZAssetDO::getStatus, status.trim());
+        if (hasText(owner)) qw.eq(ZAssetDO::getOwner, owner.trim());
+        if (hasText(staffId)) qw.eq(ZAssetDO::getStaffId, staffId.trim());
         qw.orderByDesc(ZAssetDO::getGmtModified);
         return Result.success(assetMapper.selectList(qw));
     }
@@ -116,13 +118,23 @@ public class AssetController {
     @BizApi(summary = "流转资产生命周期", description = "非法流转直接拒绝（400），不落库", tags = {"资产"})
     public Result<ZAssetDO> transition(
             @BizParam(name = "流转请求", type = BizField.FieldType.JSON, position = BizParam.Position.BODY) @RequestBody AssetTransitionRequest request) {
+        // 缺 targetStatus 时 AssetLifecycle.valueOf(null) 抛的是 NPE，下面的 catch 接不住 → 500；
+        // 没填 assetCode / targetStatus 属于脏入参，先在边界拦成 400。
+        if (request == null || !hasText(request.getAssetCode()) || !hasText(request.getTargetStatus())) {
+            return Result.<ZAssetDO>fail("资产编码 assetCode 与目标状态 targetStatus 必填").code(400);
+        }
         try {
-            AssetLifecycle target = AssetLifecycle.valueOf(request.getTargetStatus());
-            return Result.success(assetService.transitionWithOwnerRef(request.getAssetCode(), target,
+            AssetLifecycle target = AssetLifecycle.valueOf(request.getTargetStatus().trim());
+            return Result.success(assetService.transitionWithOwnerRef(request.getAssetCode().trim(), target,
                     request.getOwner(), request.getStaffId(), request.getOrgCode(), request.getRemark()));
         } catch (IllegalStateException | IllegalArgumentException e) {
             return Result.<ZAssetDO>fail(e.getMessage()).code(400);
         }
+    }
+
+    /** 是否传了有效值：null 或纯空白都算没传。 */
+    private static boolean hasText(String value) {
+        return value != null && !value.trim().isEmpty();
     }
 }
 
